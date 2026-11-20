@@ -84,6 +84,7 @@ class ShowField(StrEnum):
     PROFITABILITY = auto()
     CORRECTED_COUPON = auto()
     COUPON = auto()
+    FREQUENCY = auto()
     QUOTE = auto()
     NOMINAL = auto()
     MATURITY_DATE = auto()
@@ -98,6 +99,7 @@ class ShowField(StrEnum):
             TYPE,
             GRADE,
             CORRECTED_COUPON,
+            FREQUENCY,
             QUOTE,
             NOMINAL,
             MATURITY_DATE,

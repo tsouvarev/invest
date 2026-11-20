@@ -27,6 +27,10 @@ CONFIG = {
                 "article.quotes-info-list__item:nth-child(2) > div:nth-child(1) > "
                 "div:nth-child(1) > div:nth-child(2)"
             ),
+            "frequency": (
+                "article.quotes-info-list__item:nth-child(2) > div:nth-child(1) > "
+                "div:nth-child(12) > div:nth-child(2)"
+            ),
             "profitability": (
                 "article.quotes-info-list__item:nth-child(1) > div:nth-child(1) > "
                 "div:nth-child(2) > div:nth-child(2)"
@@ -61,6 +65,43 @@ CONFIG = {
         },
     },
 }
+
+
+class Frequency(StrEnum):
+    MONTHLY = auto()
+    QUARTERLY = auto()
+    SEMIYEARLY = auto()
+    YEARLY = auto()
+
+    @classmethod
+    def from_value(cls, v) -> Frequency | None:
+        if v is None:
+            return v
+
+        coupon_period = int(v)
+        if coupon_period > 300:
+            return Frequency.YEARLY
+        if coupon_period > 150:
+            return Frequency.SEMIYEARLY
+        if coupon_period > 70:
+            return Frequency.QUARTERLY
+        if coupon_period > 25:
+            return Frequency.MONTHLY
+
+        raise ValueError(coupon_period)
+
+    def get_paids_per_year(self) -> int:
+        match self:
+            case self.MONTHLY:
+                return 12
+            case self.QUARTERLY:
+                return 4
+            case self.SEMIYEARLY:
+                return 2
+            case self.YEARLY:
+                return 1
+            case _:
+                raise ValueError(self)
 
 
 class BondType(StrEnum):
@@ -161,6 +202,7 @@ class Grade(ReverseOrderedEnum, StrEnum):
 class SmartlabInfo(BaseModel):
     grade: Grade
     type: BondType
+    frequency: Frequency | None
     coupon: Decimal
     profitability: Decimal | None
     quote: Decimal
@@ -183,6 +225,13 @@ class SmartlabInfo(BaseModel):
         if v in Sector:
             return v
         return Sector.from_value(v)
+
+    @field_validator("frequency", mode="before")
+    @classmethod
+    def parse_frequency(cls, v):
+        if v in Frequency:
+            return v
+        return Frequency.from_value(v)
 
     @field_validator("type", mode="before")
     @classmethod

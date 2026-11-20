@@ -11,7 +11,7 @@ from pydantic import (
     field_serializer,
 )
 
-from clients import BondType, Grade, Prediction, Sector
+from clients import BondType, Frequency, Grade, Prediction, Sector
 from utils import get_env, localize_date, localize_digits, localize_percents, now, today
 
 OUTDATED_PREDICTION_CUTOFF = get_env(
@@ -21,7 +21,16 @@ OUTDATED_CUTOFF = get_env("OUTDATED_CUTOFF", cast_to=parse_duration, default="PT
 
 type Db = dict[str, Ticker | None]
 type Value = (
-    int | str | date | datetime | Decimal | Prediction | Grade | BondType | Sector
+    int
+    | str
+    | date
+    | datetime
+    | Decimal
+    | Prediction
+    | Grade
+    | BondType
+    | Sector
+    | Frequency
 )
 
 
@@ -33,6 +42,7 @@ class Ticker(BaseModel):
     series: str
     inn: str
     grade: Grade
+    frequency: Frequency | None = None
     nominal: Decimal
     maturity_date: date
     sector: Sector
