@@ -47,6 +47,10 @@ class Severity(IntEnum):
     def for_field(
         cls, field: str, former: Value, latter: Value
     ) -> Iterator[tuple[Severity, str | None]]:
+        if former is None or latter is None:
+            yield ReasonedSeverity(cls.IGNORE, None)
+            return
+
         match field:
             case "grade" | "prediction" | "sector":
                 yield ReasonedSeverity(cls.HIGH, None)
@@ -56,7 +60,7 @@ class Severity(IntEnum):
                 yield ReasonedSeverity(
                     cls.LOW, format_timedelta_with_sign(latter - former)
                 )
-            case "quote" | "nominal":
+            case "quote" | "nominal" | "profitability":
                 yield ReasonedSeverity(cls.LOW, format_with_sign(latter - former))
             case "prediction_date":
                 yield ReasonedSeverity(

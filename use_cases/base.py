@@ -35,12 +35,13 @@ class Ticker(BaseModel):
     nominal: Decimal
     maturity_date: date
     sector: Sector
+    profitability: Decimal | None = None
     coupon: Decimal
     quote: Decimal
     prediction: Prediction
     prediction_date: date
 
-    @field_serializer("coupon", "quote", mode="plain")
+    @field_serializer("coupon", "quote", "profitability", mode="plain")
     @classmethod
     def serialize_percents(cls, v, info: FieldSerializationInfo):
         if info.mode_is_json():

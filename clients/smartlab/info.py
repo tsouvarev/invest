@@ -162,6 +162,7 @@ class SmartlabInfo(BaseModel):
     grade: Grade
     type: BondType
     coupon: Decimal
+    profitability: Decimal | None
     quote: Decimal
     nominal: Decimal
     maturity_date: date
@@ -190,10 +191,10 @@ class SmartlabInfo(BaseModel):
             return v
         return BondType.from_value(v)
 
-    @field_validator("coupon", "quote", mode="before")
+    @field_validator("coupon", "quote", "profitability", mode="before")
     @classmethod
     def parse_percents(cls, v):
-        if isinstance(v, Decimal):
+        if isinstance(v, Decimal | None):
             return v
         return str_percent_to_decimal(v)
 
@@ -235,7 +236,6 @@ def _parse_page(response):
         values["maturity_date"] = values["offer_date"]
 
     values["coupon"] = values["coupon"] or values["profitability"]
-    del values["profitability"]
 
     return values
 
