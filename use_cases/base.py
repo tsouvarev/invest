@@ -2,6 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from functools import cached_property
 
+from dateutil.relativedelta import relativedelta
 from isodate import parse_duration
 from pydantic import (
     BaseModel,
@@ -11,7 +12,7 @@ from pydantic import (
 )
 
 from clients import BondType, Grade, Prediction, Sector
-from utils import get_env, localize_date, localize_digits, localize_percents, now
+from utils import get_env, localize_date, localize_digits, localize_percents, now, today
 
 OUTDATED_PREDICTION_CUTOFF = get_env(
     "OUTDATED_PREDICTION_CUTOFF", cast_to=parse_duration, default="P100D"
@@ -41,7 +42,9 @@ class Ticker(BaseModel):
     prediction: Prediction
     prediction_date: date
 
-    @field_serializer("coupon", "quote", "profitability", mode="plain")
+    @field_serializer(
+        "coupon", "corrected_coupon", "quote", "profitability", mode="plain"
+    )
     @classmethod
     def serialize_percents(cls, v, info: FieldSerializationInfo):
         if info.mode_is_json():
@@ -106,6 +109,13 @@ class Ticker(BaseModel):
 
     @computed_field
     @property
+    def corrected_coupon(self) -> Decimal:
+        delta = relativedelta(today(), self.maturity_date)
+        months_left = abs(delta.years * 12 + delta.months) + 1
+        return self.coupon + (100 - self.quote) / months_left
+
+    @computed_field
+    @property
     def name(self) -> str:
         return f"{self.company} {self.series}"
 
@@ -126,7 +136,7 @@ class Ticker(BaseModel):
     @property
     def has_outdated_prediction(self) -> bool:
         return self.is_outdated and (
-            now().date() - self.prediction_date > OUTDATED_PREDICTION_CUTOFF
+            today() - self.prediction_date > OUTDATED_PREDICTION_CUTOFF
         )
 
     @property

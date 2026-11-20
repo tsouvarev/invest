@@ -54,7 +54,7 @@ class Severity(IntEnum):
         match field:
             case "grade" | "prediction" | "sector":
                 yield ReasonedSeverity(cls.HIGH, None)
-            case "coupon":
+            case "coupon" | "corrected_coupon":
                 yield ReasonedSeverity(cls.MEDIUM, format_with_sign(latter - former))
             case "maturity_date":
                 yield ReasonedSeverity(

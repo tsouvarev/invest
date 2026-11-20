@@ -39,4 +39,4 @@ def localize_digits(v: Number) -> str:
 
 def localize_percents(v: Number) -> str:
     locale.setlocale(category=locale.LC_ALL, locale="nl_NL")
-    return locale.localize(f"{v}%")
+    return locale.localize(f"{v:.2f}%")

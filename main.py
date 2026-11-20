@@ -82,6 +82,7 @@ class ShowField(StrEnum):
     TYPE = auto()
     GRADE = auto()
     PROFITABILITY = auto()
+    CORRECTED_COUPON = auto()
     COUPON = auto()
     QUOTE = auto()
     NOMINAL = auto()
@@ -96,7 +97,7 @@ class ShowField(StrEnum):
             ISIN,
             TYPE,
             GRADE,
-            COUPON,
+            CORRECTED_COUPON,
             QUOTE,
             NOMINAL,
             MATURITY_DATE,
