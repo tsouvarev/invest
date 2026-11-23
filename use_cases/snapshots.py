@@ -60,8 +60,10 @@ class Severity(IntEnum):
                 yield ReasonedSeverity(
                     cls.LOW, format_timedelta_with_sign(latter - former)
                 )
-            case "quote" | "nominal" | "profitability":
+            case "quote" | "nominal":
                 yield ReasonedSeverity(cls.LOW, format_with_sign(latter - former))
+            case "profitability":
+                yield ReasonedSeverity(cls.IGNORE, format_with_sign(latter - former))
             case "prediction_date":
                 yield ReasonedSeverity(
                     cls.IGNORE, format_timedelta_with_sign(latter - former)
