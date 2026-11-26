@@ -14,7 +14,14 @@ from pydantic import (
     model_serializer,
 )
 
-from utils import indicate_work, now, print_model_list, read_json, write_json
+from utils import (
+    indicate_work,
+    now,
+    print_model_list,
+    read_json,
+    should_humanize,
+    write_json,
+)
 
 from .load import load_base_db
 
@@ -39,7 +46,7 @@ class Entry(BaseModel):
         self, handler: SerializerFunctionWrapHandler, info: FieldSerializationInfo
     ) -> dict:
         res = handler(self)
-        if info.mode_is_json():
+        if not should_humanize(info):
             return res
 
         if self.is_isin and info.context:

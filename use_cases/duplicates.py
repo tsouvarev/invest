@@ -5,7 +5,14 @@ from httpx2 import AsyncClient
 from humanize import naturaldate
 from pydantic import BaseModel, Field, FieldSerializationInfo, field_serializer
 
-from utils import indicate_work, now, print_model_list, read_json, write_json
+from utils import (
+    indicate_work,
+    now,
+    print_model_list,
+    read_json,
+    should_humanize,
+    write_json,
+)
 
 from .base import Ticker
 from .load import load_base_db
@@ -23,9 +30,9 @@ class Duplicate(BaseModel):
     @field_serializer("ts", mode="plain")
     @classmethod
     def serialize_ts(cls, v, info: FieldSerializationInfo):
-        if info.mode_is_json():
-            return v
-        return naturaldate(v)
+        if should_humanize(info):
+            return naturaldate(v)
+        return v
 
 
 async def find_duplicates(client: AsyncClient, *, isins: list[str]) -> list[Ticker]:

@@ -7,7 +7,7 @@ from pydantic import BaseModel
 lazy from google.oauth2.service_account import Credentials
 lazy from googleapiclient.discovery import Resource, build
 
-from utils import dump_with_order, indicate_work
+from utils import dump_with_order, humanize_context, indicate_work
 
 
 class Cell(BaseModel):
@@ -53,7 +53,7 @@ def write_info_to_sheet(
         col = _parse_column(tickers_column)
         cells = _get_cells(token, sheet_id, col.as_range())
 
-        values = dump_with_order(data, fields=fields)
+        values = dump_with_order(data, fields=fields, context=humanize_context())
         starting_row = _find_first_row(cells, _is_ticker_cell)
         ending_row = starting_row + len(values) - 1
         row = values[0]

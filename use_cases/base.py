@@ -14,7 +14,15 @@ from pydantic import (
 )
 
 from clients import BondType, Frequency, Grade, Prediction, Sector
-from utils import get_env, localize_date, localize_digits, localize_percents, now, today
+from utils import (
+    get_env,
+    localize_date,
+    localize_digits,
+    localize_percents,
+    now,
+    should_humanize,
+    today,
+)
 
 OUTDATED_PREDICTION_CUTOFF = get_env(
     "OUTDATED_PREDICTION_CUTOFF", cast_to=parse_duration, default="P100D"
@@ -59,37 +67,37 @@ class Ticker(BaseModel):
     )
     @classmethod
     def serialize_percents(cls, v, info: FieldSerializationInfo):
-        if info.mode_is_json():
-            return v
-        return localize_percents(v)
+        if should_humanize(info):
+            return localize_percents(v)
+        return v
 
     @field_serializer("nominal", mode="plain")
     @classmethod
     def serialize_digits(cls, v, info: FieldSerializationInfo):
-        if info.mode_is_json():
-            return v
-        return localize_digits(v)
+        if should_humanize(info):
+            return localize_digits(v)
+        return v
 
     @field_serializer("maturity_date", "prediction_date", mode="plain")
     @classmethod
     def serialize_date(cls, v, info: FieldSerializationInfo):
-        if info.mode_is_json():
-            return v
-        return localize_date(v)
+        if should_humanize(info):
+            return localize_date(v)
+        return v
 
     @field_serializer("type", mode="plain")
     @classmethod
     def serialize_type(cls, v, info: FieldSerializationInfo):
-        if info.mode_is_json():
-            return v
-        return BondType.humanize(v)
+        if should_humanize(info):
+            return BondType.humanize(v)
+        return v
 
     @field_serializer("prediction", mode="plain")
     @classmethod
     def serialize_prediction(cls, v, info: FieldSerializationInfo):
-        if info.mode_is_json():
-            return v
-        return Prediction.humanize(v)
+        if should_humanize(info):
+            return Prediction.humanize(v)
+        return v
 
     @computed_field
     @property

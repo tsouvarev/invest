@@ -6,12 +6,20 @@ from typing import IO, Any
 
 from funcy import autocurry
 from humanize import naturaldelta
-from pydantic import BaseModel, TypeAdapter
+from pydantic import BaseModel, FieldSerializationInfo, TypeAdapter
 from rich.box import MARKDOWN, SIMPLE
 from rich.console import Console
 from rich.table import Table
 
 from .models import dump_with_order, get_model_fields
+
+
+def should_humanize(info: FieldSerializationInfo) -> bool:
+    return bool(info.context and info.context.get("humanize"))
+
+
+def humanize_context(context: dict | None = None) -> dict:
+    return {**(context or {}), "humanize": True}
 
 
 def format_with_sign(v: Number, precision: int = 2) -> str:
@@ -48,6 +56,8 @@ def stringify_model_list[T](
 ) -> str:
     if not data:
         return "No data"
+
+    context = humanize_context(context)
 
     if fields:
         headers = fields
