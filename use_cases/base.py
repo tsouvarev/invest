@@ -82,42 +82,14 @@ class Ticker(BaseModel):
     def serialize_type(cls, v, info: FieldSerializationInfo):
         if info.mode_is_json():
             return v
-
-        match v:
-            case (
-                BondType.FIX_KNOWN
-                | BondType.FIX_UNKNOWN
-                | BondType.AMORTIZED
-                | BondType.LINKER
-                | BondType.CONVERTIBLE
-            ):
-                return "Фикс"
-            case BondType.FLOATER:
-                return "Флоат"
-            case _:
-                msg = f"{v=}"
-                raise ValueError(msg)
+        return BondType.humanize(v)
 
     @field_serializer("prediction", mode="plain")
     @classmethod
     def serialize_prediction(cls, v, info: FieldSerializationInfo):
         if info.mode_is_json():
             return v
-
-        match v:
-            case Prediction.STABLE:
-                return "Стабильный"
-            case Prediction.UNKNOWN:
-                return "Неопределенный"
-            case Prediction.NEGATIVE:
-                return "Негативный"
-            case Prediction.POSITIVE:
-                return "Позитивный"
-            case Prediction.WITHDRAWN | None:
-                return "Отозван"
-            case _:
-                msg = f"{v=}"
-                raise ValueError(msg)
+        return Prediction.humanize(v)
 
     @computed_field
     @property

@@ -115,13 +115,30 @@ class BondType(StrEnum):
     @classmethod
     def from_value(cls, v) -> BondType:
         return {
-            "Амортизируемая облигация": BondType.AMORTIZED,
-            "Облигация с фиксированным (известным) купоном": BondType.FIX_KNOWN,
-            "Облигация с фиксированным (неизвестным) купоном": BondType.FIX_UNKNOWN,
-            "Линкер/облигация с индексируемым номиналом": BondType.LINKER,
-            "Облигация с плавающим купоном": BondType.FLOATER,
-            "Конвертируемая облигация": BondType.CONVERTIBLE,
+            "Амортизируемая облигация": cls.AMORTIZED,
+            "Облигация с фиксированным (известным) купоном": cls.FIX_KNOWN,
+            "Облигация с фиксированным (неизвестным) купоном": cls.FIX_UNKNOWN,
+            "Линкер/облигация с индексируемым номиналом": cls.LINKER,
+            "Облигация с плавающим купоном": cls.FLOATER,
+            "Конвертируемая облигация": cls.CONVERTIBLE,
         }[v]
+
+    @classmethod
+    def humanize(cls, v: BondType) -> str:
+        match v:
+            case (
+                cls.FIX_KNOWN
+                | cls.FIX_UNKNOWN
+                | cls.AMORTIZED
+                | cls.LINKER
+                | cls.CONVERTIBLE
+            ):
+                return "Фикс"
+            case cls.FLOATER:
+                return "Флоат"
+            case _:
+                msg = f"{v=}"
+                raise ValueError(msg)
 
 
 class Sector(StrEnum):

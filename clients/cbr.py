@@ -43,6 +43,23 @@ class Prediction(ReverseOrderedEnum, StrEnum):
     NEGATIVE = auto()
     WITHDRAWN = auto()
 
+    @classmethod
+    def humanize(cls, v: Prediction) -> str:
+        match v:
+            case cls.STABLE:
+                return "Стабильный"
+            case cls.UNKNOWN:
+                return "Неопределенный"
+            case cls.NEGATIVE:
+                return "Негативный"
+            case cls.POSITIVE:
+                return "Позитивный"
+            case cls.WITHDRAWN | None:
+                return "Отозван"
+            case _:
+                msg = f"{v=}"
+                raise ValueError(msg)
+
 
 class CbrInfo(BaseModel):
     prediction: Prediction
