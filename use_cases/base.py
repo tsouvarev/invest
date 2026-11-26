@@ -5,8 +5,10 @@ from functools import cached_property
 from dateutil.relativedelta import relativedelta
 from isodate import parse_duration
 from pydantic import (
+    AwareDatetime,
     BaseModel,
     FieldSerializationInfo,
+    PastDate,
     computed_field,
     field_serializer,
 )
@@ -35,7 +37,7 @@ type Value = (
 
 
 class Ticker(BaseModel):
-    ts: datetime
+    ts: AwareDatetime
     isin: str
     type: BondType
     company: str
@@ -44,13 +46,13 @@ class Ticker(BaseModel):
     grade: Grade
     frequency: Frequency | None = None
     nominal: Decimal
-    maturity_date: date
+    maturity_date: date  # most of the time it's in the future, but sometime it's today
     sector: Sector
     profitability: Decimal | None = None
     coupon: Decimal
     quote: Decimal
     prediction: Prediction
-    prediction_date: date
+    prediction_date: PastDate
 
     @field_serializer(
         "coupon", "corrected_coupon", "quote", "profitability", mode="plain"

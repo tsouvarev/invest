@@ -13,9 +13,13 @@ format:
 
 check:
     {{ RUN }} ruff check .
+    {{ RUN }} pytest
 
 install *packages:
     uv add {{ WITH_CUTOFF }} {{ packages }}
+
+test *args:
+    {{ RUN }} pytest {{ args }}
 
 sync:
     uv sync --frozen

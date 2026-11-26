@@ -1,4 +1,4 @@
-from .base import Db, Grade
+from .base import Db, Grade, Ticker
 from .blacklist import (
     EntryType,
     add_to_blacklist,

@@ -30,6 +30,9 @@ dev = [
   "ipdb",
   "mdformat",
   "mdformat-myst",
+  "polyfactory",
+  "pytest",
   "ruff",
+  "time-machine",
   "toml-sort",
 ]
