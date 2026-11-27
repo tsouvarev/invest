@@ -81,14 +81,12 @@ class Frequency(StrEnum):
         coupon_period = int(v)
         if coupon_period > 300:
             return Frequency.YEARLY
-        if coupon_period > 150:
+        elif coupon_period > 150:
             return Frequency.SEMIYEARLY
-        if coupon_period > 70:
+        elif coupon_period > 70:
             return Frequency.QUARTERLY
-        if coupon_period > 25:
+        else:
             return Frequency.MONTHLY
-
-        raise ValueError(coupon_period)
 
     def get_paids_per_year(self) -> int:
         match self:
