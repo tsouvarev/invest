@@ -28,4 +28,8 @@ from .parsers import (
     strip_ru,
 )
 from .predicates import has_prefixes, not_in
-from .selectors import select_many_from_response, select_one_from_response
+from .selectors import (
+    select_list_from_response,
+    select_value_from_response,
+    select_values_from_response,
+)

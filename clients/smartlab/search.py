@@ -4,7 +4,7 @@ from typing import Any
 
 from httpx2 import AsyncClient
 
-from utils import indicate_work, select_many_from_response
+from utils import indicate_work, select_list_from_response
 
 URL_SELECTOR = "main tr > td.trades-table__name > a"
 CONFIG = {
@@ -85,9 +85,9 @@ async def search_isins(
 
 
 def _parse_search_page(response) -> Iterator[str]:
-    search_infos = select_many_from_response(response, [URL_SELECTOR])
+    search_infos = select_list_from_response(response, URL_SELECTOR)
     for el in search_infos:
-        yield el[0].attrib["href"].rsplit("/")[-2]
+        yield el.attrib["href"].rsplit("/")[-2]
 
 
 def _to_smartlab_bool(v: Any) -> int:

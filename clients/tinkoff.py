@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, computed_field
 from utils import (
     keys_dict,
     not_in,
-    select_one_from_response,
+    select_value_from_response,
 )
 
 from .web import Request, get_batch
@@ -72,14 +72,14 @@ async def _get_pages(client, isins):  # ruff: ignore[unused-async]
     return get_batch(caption, client, reqs)
 
 
-def _parse_info_page(response) -> TinkoffInfo:
-    selectors = CONFIG["tinkoff"]["selectors"]
-
+def _parse_info_page(response) -> TinkoffInfo | None:
     if not response.is_success:
         return None
 
+    selectors = CONFIG["tinkoff"]["selectors"]
+    name = select_value_from_response(response, selectors["name"])
+
     try:
-        name = select_one_from_response(response, selectors["name"])
         return TinkoffInfo(**_parse_name(name))
     except ValueError:
         print(f"Can't parse ticker: {response.url}")

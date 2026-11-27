@@ -4,23 +4,25 @@ from lxml import etree
 parser = etree.XMLParser(recover=True)
 
 
-def select_one_from_response(response: Response, css_selector: str) -> str:
-    nodes = select_many_from_response(response, [css_selector])
-
-    try:
-        node = nodes[0][0]
-    except IndexError:
-        raise ValueError(css_selector)
-
-    return get_text_from_node(node)
+def select_value_from_response(
+    response: Response, css_selector: str, *, index: int = 0
+) -> str:
+    nodes = select_list_from_response(response, css_selector)
+    return get_text_from_node(nodes[index])
 
 
-def select_many_from_response(
-    response: Response, css_selectors: list[str]
-) -> list[str]:
+def select_values_from_response(response: Response, *css_selectors: str) -> list[str]:
     tree = etree.fromstring(response.text, parser)
-    return list(zip(*map(tree.cssselect, css_selectors)))
+    list_of_nodes = map(tree.cssselect, css_selectors)
+    return [get_text_from_node(nodes[0]) for nodes in list_of_nodes]
 
 
-def get_text_from_node(n) -> str:
-    return n.text.strip()
+def select_list_from_response(
+    response: Response, css_selector: str
+) -> tuple[etree._Element, ...]:
+    tree = etree.fromstring(response.text, parser)
+    return tree.cssselect(css_selector)
+
+
+def get_text_from_node(n) -> str | None:
+    return n.text and n.text.strip()

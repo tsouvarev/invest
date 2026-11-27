@@ -13,7 +13,7 @@ from utils import (
     ReverseOrderedEnum,
     keys_dict,
     parse_date,
-    select_one_from_response,
+    select_values_from_response,
     str_percent_to_decimal,
 )
 
@@ -291,10 +291,9 @@ async def _get_pages(client, isins):  # ruff: ignore[unused-async]
 
 def _parse_page(response):
     selectors = CONFIG["smartlab"]["selectors"]
-    values = {
-        str(sel): select_one_from_response(response, path)
-        for sel, path in selectors.items()
-    }
+    values = dict(
+        zip(selectors, select_values_from_response(response, *selectors.values()))
+    )
 
     if values["offer_type"].startswith("Call") and values["offer_date"]:
         values["maturity_date"] = values["offer_date"]

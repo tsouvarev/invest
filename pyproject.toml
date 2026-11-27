@@ -32,7 +32,9 @@ dev = [
   "mdformat-myst",
   "polyfactory",
   "pytest",
+  "pytest-mock",
   "ruff",
   "time-machine",
   "toml-sort",
+  "types-lxml",
 ]
