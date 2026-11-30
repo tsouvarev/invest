@@ -29,7 +29,7 @@ def get_async_client():
     # RetryTransport requires alias for checks against imports from httpx;
     # see https://github.com/will-ockmore/httpx-retries/issues/73
     sys.modules["httpx"] = sys.modules["httpx2"]
-    from httpx_retries import RetryTransport
+    from httpx_retries import RetryTransport  # ruff: ignore[import-outside-top-level]
 
     retry = RetryTransport(AsyncHTTPTransport(verify=ssl_context))
     return AsyncClient(
