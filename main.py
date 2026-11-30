@@ -233,10 +233,11 @@ def remove_dupe(name: str) -> None:
 
 @bonds_app.command()
 async def search(
-    min_rating: Annotated[Grade, search_opt(env="MIN_RATING")],
-    min_yield: Annotated[float, search_opt(env="MIN_YIELD")],
-    min_floater_yield: Annotated[float, search_opt(env="MIN_FLOATER_YIELD")],
-    profitable_months: Annotated[float, search_opt(env="PROFITABLE_MONTHS")],
+    min_rating: Annotated[Grade, search_opt(env="MIN_RATING")] = Grade.A_MINUS,
+    min_yield: Annotated[float, search_opt(env="MIN_YIELD")] = 14,
+    min_floater_yield: Annotated[float, search_opt(env="MIN_FLOATER_YIELD")] = 14,
+    profitable_months: Annotated[float, search_opt(env="PROFITABLE_MONTHS")] = 2,
+    min_quote: Annotated[int, search_opt(env="MIN_QUOTE")] = 75,
     exclude_duplicates: Annotated[bool, search_opt(env="EXCLUDE_DUPLICATES")] = True,
     show_better_duplicates: Annotated[
         bool, search_opt(env="SHOW_BETTER_DUPLICATES")
@@ -271,6 +272,7 @@ async def search(
             min_yield=min_yield,
             min_floater_yield=min_floater_yield,
             min_rating=min_rating,
+            min_quote=min_quote,
             profitable_months=profitable_months,
             exclude_duplicates=exclude_duplicates,
             show_better_duplicates=show_better_duplicates,

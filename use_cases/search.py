@@ -25,6 +25,7 @@ async def search_tickers(
     min_yield: float,
     min_floater_yield: float,
     min_rating: int,
+    min_quote: int,
     profitable_months: int,
     exclude_duplicates: bool,
     show_better_duplicates: bool,
@@ -47,6 +48,7 @@ async def search_tickers(
         ("Минимальный купон", min_yield),
         ("Минимальный купон флоатера", min_floater_yield),
         ("Минимальный рейтинг", min_rating),
+        ("Минимальная котировка", min_quote),
         ("Исключить дубли компаний", exclude_duplicates),
         ("Показать более выгодные дубли", show_better_duplicates),
         ("Включить высокодоходные", with_vdo),
@@ -96,7 +98,7 @@ async def search_tickers(
 
     _drop_blacklisted_companies_and_isins(new_tickers, blacklist)
     _drop_bad_predictions(new_tickers)
-    _drop_bad_quotes(new_tickers)
+    _drop_bad_quotes(new_tickers, min_quote)
 
     if show_better_duplicates:
         await _drop_worse_duplicates(client, new_tickers, used_isins)
@@ -125,9 +127,9 @@ def _drop_too_little_profitable_months(db: Db, profitable_months: int) -> None:
             del db[isin]
 
 
-def _drop_bad_quotes(db: Db) -> None:
+def _drop_bad_quotes(db: Db, min_quote: int) -> None:
     for isin, ticker in list(db.items()):
-        if not ticker.quote or ticker.quote < 70:
+        if not ticker.quote or ticker.quote <= min_quote:
             del db[isin]
 
 
