@@ -4,6 +4,7 @@ from funcy import group_by, lcat, lmap, memoize
 from httpx2 import AsyncClient
 from humanize import naturaldate
 from pydantic import BaseModel, Field, FieldSerializationInfo, field_serializer
+from whatever import that
 
 from utils import (
     indicate_work,
@@ -38,16 +39,14 @@ class Duplicate(BaseModel):
 async def find_duplicates(client: AsyncClient, *, isins: list[str]) -> list[Ticker]:
     db = await load_base_db(client, isins=isins)
 
-    isins_by_company = group_by(
-        lambda isin: db[isin] and get_canonical_name(db[isin]._company), isins
-    )
+    isins_by_company = group_by(lambda isin: db[isin] and db[isin]._company, isins)
     isins_with_duplicates = lcat(
         isins_in_same_company
         for isins_in_same_company in isins_by_company.values()
         if len(isins_in_same_company) > 1
     )
     duplicated_tickers = lmap(db.get, isins_with_duplicates)
-    return sorted(duplicated_tickers, key=lambda t: get_canonical_name(t._company))
+    return sorted(duplicated_tickers, key=that._company)
 
 
 def list_known_duplicates() -> None:

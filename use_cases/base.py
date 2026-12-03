@@ -113,13 +113,16 @@ class Ticker(BaseModel):
 
     @cached_property
     def _company(self) -> str:
+        # ruff: ignore[import-outside-top-level]
+        from .duplicates import get_canonical_name
+
         company = self.company.lower()
 
         redundant_prefixes = ["гк ", "группа "]
         for prefix in redundant_prefixes:
             company = company.removeprefix(prefix)
 
-        return company
+        return get_canonical_name(company)
 
     @cached_property
     def _isin(self):
