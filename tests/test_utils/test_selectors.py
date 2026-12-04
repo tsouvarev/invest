@@ -25,6 +25,12 @@ class TestSelectors:
         )
         assert res == ["1", "2"]
 
+    def test_select_values_from_empty_response(self, mocker):
+        response = self._get_response(mocker, self.HTML)
+
+        res = select_values_from_response(response, "tr > td:nth-child(100)")
+        assert res == [None]
+
     def test_select_list_from_response(self, mocker):
         response = self._get_response(mocker, self.HTML)
 

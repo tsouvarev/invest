@@ -1,3 +1,4 @@
+from funcy import first
 from httpx2 import Response
 from lxml import etree
 
@@ -11,10 +12,12 @@ def select_value_from_response(
     return get_text_from_node(nodes[index])
 
 
-def select_values_from_response(response: Response, *css_selectors: str) -> list[str]:
+def select_values_from_response(
+    response: Response, *css_selectors: str
+) -> list[str] | None:
     tree = etree.fromstring(response.text, parser)
     list_of_nodes = map(tree.cssselect, css_selectors)
-    return [get_text_from_node(nodes[0]) for nodes in list_of_nodes]
+    return [get_text_from_node(first(nodes)) for nodes in list_of_nodes]
 
 
 def select_list_from_response(
@@ -25,4 +28,6 @@ def select_list_from_response(
 
 
 def get_text_from_node(n) -> str | None:
+    if n is None:
+        return None
     return n.text and n.text.strip()
