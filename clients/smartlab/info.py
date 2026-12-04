@@ -17,51 +17,30 @@ from utils import (
     str_percent_to_decimal,
 )
 
+
+def _table_path(*, column: int, row: int) -> str:
+    return (
+        f"article.quotes-info-list__item:nth-child({column}) > div:nth-child(1) > "
+        f"div:nth-child({row}) > div:nth-child(2)"
+    )
+
+
 CONFIG = {
     "smartlab": {
         "url": "https://smart-lab.ru/q/bonds/{isin}/",
         "concurrency": 15,
         "selectors": {
             "grade": ".linear-progress-bar__text",
-            "type": (
-                "article.quotes-info-list__item:nth-child(2) > div:nth-child(1) > "
-                "div:nth-child(1) > div:nth-child(2)"
-            ),
-            "frequency": (
-                "article.quotes-info-list__item:nth-child(2) > div:nth-child(1) > "
-                "div:nth-child(12) > div:nth-child(2)"
-            ),
-            "profitability": (
-                "article.quotes-info-list__item:nth-child(1) > div:nth-child(1) > "
-                "div:nth-child(2) > div:nth-child(2)"
-            ),
-            "coupon": (
-                "article.quotes-info-list__item:nth-child(2) > div:nth-child(1) > "
-                "div:nth-child(13) > div:nth-child(2)"
-            ),
-            "quote": (
-                "article.quotes-info-list__item:nth-child(1) > div:nth-child(1) > "
-                "div:nth-child(1) > div:nth-child(2)"
-            ),
-            "nominal": (
-                "div.quotes-simple-table__row:nth-child(12) > div:nth-child(2)"
-            ),
-            "maturity_date": (
-                "article.quotes-info-list__item:nth-child(1) > div:nth-child(1) > "
-                "div:nth-child(8) > div:nth-child(2)"
-            ),
-            "offer_date": (
-                "article.quotes-info-list__item:nth-child(1) > div:nth-child(1) > "
-                "div:nth-child(9) > div:nth-child(2)"
-            ),
-            "offer_type": (
-                "article.quotes-info-list__item:nth-child(1) > div:nth-child(1) > "
-                "div:nth-child(10) > div:nth-child(2)"
-            ),
-            "sector": (
-                "article.quotes-info-list__item:nth-child(5) > div:nth-child(1) > "
-                "div:nth-child(3) > div:nth-child(2)"
-            ),
+            "quote": _table_path(column=1, row=1),
+            "profitability": _table_path(column=1, row=2),
+            "maturity_date": _table_path(column=1, row=9),
+            "offer_date": _table_path(column=1, row=10),
+            "offer_type": _table_path(column=1, row=11),
+            "nominal": _table_path(column=1, row=13),
+            "type": _table_path(column=2, row=1),
+            "coupon": _table_path(column=2, row=3),
+            "frequency": _table_path(column=2, row=12),
+            "sector": _table_path(column=5, row=3),
         },
     },
 }
