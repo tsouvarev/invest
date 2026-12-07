@@ -1,19 +1,22 @@
 from math import ceil
+from operator import attrgetter
+from types import SimpleNamespace
 
-from funcy import group_by, walk_values
+from funcy import any_fn, autocurry, group_by, lremove
 from isodate import parse_duration
 from whatever import that
 
 from clients import search_isins
 from utils import get_env, print_table, today
 
-from .base import Db, Prediction, Ticker
+from .base import Prediction, Ticker
 from .blacklist import Blacklist, is_in_blacklist
-from .load import PredictionsUpdateMode, load_base_db, load_from_db
+from .load import load_from_db
 
 EARLY_MATURITY_CUTOFF = get_env(
     "EARLY_MATURITY_CUTOFF", cast_to=parse_duration, default="P90D"
 )
+ZERO_TICKER = SimpleNamespace(coupon=0, maturity_date=today())
 
 
 async def search_tickers(
@@ -82,127 +85,111 @@ async def search_tickers(
         with_convertible=with_convertible,
     )
 
-    new_tickers = await load_from_db(
-        client,
-        isins=isins,
-        skip_empty=True,
-        update_predictions=PredictionsUpdateMode.SKIP,
-    )
+    new_db = await load_from_db(client, isins=isins, skip_empty=True)
+    used_db = await load_from_db(client, isins=used_isins, skip_empty=True)
 
-    if exclude_duplicates:
-        _drop_duplicated_companies(new_tickers)
+    new_tickers_by_company = group_by(that._company, new_db.values())
+    used_tickers_by_company = group_by(that._company, used_db.values())
+    found_tickers = []
 
-    _drop_too_little_yield(new_tickers, min_yield, min_floater_yield)
-    _drop_too_little_profitable_months(new_tickers, profitable_months)
-
-    _drop_blacklisted_companies_and_isins(new_tickers, blacklist)
-    _drop_bad_predictions(new_tickers)
-    _drop_bad_quotes(new_tickers, min_quote)
-
-    if show_better_duplicates:
-        await _drop_worse_duplicates(client, new_tickers, used_isins)
-
-    _drop_used(new_tickers, used_isins)
-
-    return sorted(new_tickers.values(), key=that.coupon, reverse=True)
-
-
-def _drop_bad_predictions(db: Db) -> None:
-    for isin, ticker in list(db.items()):
-        if not ticker.prediction or ticker.prediction == Prediction.WITHDRAWN:
-            del db[isin]
-
-
-def _drop_too_little_profitable_months(db: Db, profitable_months: int) -> None:
-    for isin, ticker in list(db.items()):
-        if ticker.quote < 95:
-            continue
-
-        days_until_mature = (ticker.maturity_date - today()).days
-        percents_per_day = ticker.coupon / 365
-        days_until_profitable = ceil((ticker.quote - 100) / percents_per_day)
-
-        if (days_until_mature - days_until_profitable) * 30 <= profitable_months:
-            del db[isin]
-
-
-def _drop_bad_quotes(db: Db, min_quote: int) -> None:
-    for isin, ticker in list(db.items()):
-        if not ticker.quote or ticker.quote <= min_quote:
-            del db[isin]
-
-
-def _drop_duplicated_companies(db: Db) -> None:
-    seen_companies = set()
-    for isin, ticker in list(db.items()):
-        if ticker._company in seen_companies:
-            del db[isin]
-        seen_companies.add(ticker._company)
-
-
-async def _drop_worse_duplicates(
-    client, new_tickers: Db, used_isins: list[str]
-) -> None:
-    used_db = await load_base_db(client, isins=used_isins)
-    new_companies = {ticker._company for ticker in new_tickers.values()}
-    conflict_used_isins = [
-        isin for isin, ticker in used_db.items() if ticker._company in new_companies
-    ]
-    conflicted_used_tickers = await load_from_db(
-        client,
-        isins=conflict_used_isins,
-        update_predictions=PredictionsUpdateMode.SKIP,
-    )
-
-    max_coupons = walk_values(
-        lambda tickers: max((t.coupon, t.maturity_date) for t in tickers),
-        group_by(that._company, conflicted_used_tickers.values()),
-    )
-
-    for isin, ticker in list(new_tickers.items()):
-        max_coupon, max_coupon_maturity_date = max_coupons.get(
-            ticker._company, (0, today())
+    for company, tickers in new_tickers_by_company.items():
+        used_tickers = used_tickers_by_company.get(company) or []
+        some_tickers = lremove(
+            any_fn(
+                _has_blacklisted_company_or_isin(blacklist),
+                _is_used(used_isins),
+                _has_bad_prediction(),
+                _has_bad_quote(min_quote),
+                _has_too_little_yield(min_yield, min_floater_yield),
+                _has_too_little_profitable_months(profitable_months),
+                _is_worse_duplicate(show_better_duplicates, used_tickers),
+            ),
+            tickers,
         )
 
-        has_better_coupon = ticker.coupon > max_coupon
-        has_same_coupon_but_better_maturity = (
-            ticker.coupon == max_coupon
-            and ticker.maturity_date > max_coupon_maturity_date
-        )
-        better_coupon_ends_early = (
-            max_coupon_maturity_date - today() < EARLY_MATURITY_CUTOFF
-        )
+        if exclude_duplicates:
+            some_tickers = some_tickers[:1]
 
-        if (
-            has_better_coupon
-            or has_same_coupon_but_better_maturity
-            or better_coupon_ends_early
-        ):
-            continue
+        found_tickers.extend(some_tickers)
 
-        del new_tickers[isin]
+    return sorted(found_tickers, key=that.coupon, reverse=True)
 
 
-def _drop_used(new_tickers: Db, used_isins: list[str]) -> None:
-    for isin in used_isins:
-        if isin in new_tickers:
-            del new_tickers[isin]
-
-
-def _drop_too_little_yield(db: Db, min_yield: float, min_floater_yield: float) -> None:
-    for isin, ticker in list(db.items()):
-        too_little_floater_yield = (
-            ticker.is_floater and ticker.coupon <= min_floater_yield
-        )
-        too_little_yield = ticker.coupon <= min_yield
-
-        if too_little_floater_yield or too_little_yield:
-            del db[isin]
-
-
-def _drop_blacklisted_companies_and_isins(db: Db, blacklist: Blacklist) -> None:
+@autocurry
+def _has_blacklisted_company_or_isin(blacklist: Blacklist, ticker: Ticker) -> bool:
     has_blacklisted = is_in_blacklist(blacklist)
-    for isin, ticker in list(db.items()):
-        variants = [ticker._company, ticker._isin]
-        if has_blacklisted(variants):
-            del db[isin]
+    return has_blacklisted(ticker._company, ticker._isin)
+
+
+@autocurry
+def _is_used(used_isins: list[str], ticker: Ticker) -> bool:
+    return ticker.isin in used_isins
+
+
+@autocurry
+def _has_bad_prediction(ticker: Ticker) -> bool:
+    return not ticker.prediction or ticker.prediction == Prediction.WITHDRAWN
+
+
+@autocurry
+def _has_bad_quote(min_quote: int, ticker: Ticker) -> bool:
+    return not ticker.quote or ticker.quote <= min_quote
+
+
+@autocurry
+def _has_too_little_yield(
+    min_yield: float, min_floater_yield: float, ticker: Ticker
+) -> bool:
+    threshold = min_floater_yield if ticker.is_floater else min_yield
+    return ticker.coupon <= threshold
+
+
+@autocurry
+def _has_too_little_profitable_months(profitable_months: int, ticker: Ticker) -> bool:
+    if ticker.quote < 95:
+        return False
+
+    days_until_mature = (ticker.maturity_date - today()).days
+    percents_per_day = ticker.coupon / 365
+    days_until_profitable = ceil((ticker.quote - 100) / percents_per_day)
+
+    return (days_until_mature - days_until_profitable) / 30 <= profitable_months
+
+
+@autocurry
+def _is_worse_duplicate(
+    show_better_duplicates: bool,  # ruff: ignore[boolean-type-hint-positional-argument]
+    used_tickers: list[Ticker],
+    ticker: Ticker,
+) -> bool:
+    if not show_better_duplicates:
+        return False
+
+    if used_tickers:
+        used_tickers_by_coupon = sorted(
+            used_tickers, key=attrgetter("coupon", "maturity_date"), reverse=True
+        )
+        best_used_ticker = used_tickers_by_coupon[0]
+        worst_used_ticker = used_tickers_by_coupon[-1]
+    else:
+        best_used_ticker, worst_used_ticker = ZERO_TICKER, ZERO_TICKER
+
+    has_better_coupon = ticker.coupon > best_used_ticker.coupon
+    has_same_coupon_but_better_maturity = (
+        ticker.coupon == best_used_ticker.coupon
+        and ticker.maturity_date > best_used_ticker.maturity_date
+    )
+    max_coupon_ends_early = (
+        best_used_ticker.maturity_date - today() < EARLY_MATURITY_CUTOFF
+    )
+    better_than_min_used_coupon = ticker.coupon > worst_used_ticker.coupon or (
+        ticker.coupon == worst_used_ticker.coupon
+        and ticker.maturity_date > worst_used_ticker.maturity_date
+    )
+    return not any(
+        [
+            has_better_coupon,
+            has_same_coupon_but_better_maturity,
+            max_coupon_ends_early and better_than_min_used_coupon,
+        ]
+    )

@@ -97,7 +97,7 @@ def is_in_blacklist(blacklist: Blacklist) -> Callable:
     blacklisted = {entry.value.lower() for entry in blacklist}
 
     @wraps(is_in_blacklist)
-    def inner(values: list[str]) -> bool:
+    def inner(*values: str) -> bool:
         return bool(blacklisted.intersection(values))
 
     return inner
