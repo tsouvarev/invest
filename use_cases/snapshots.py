@@ -4,6 +4,7 @@ from datetime import date, datetime
 from enum import IntEnum, auto
 from io import StringIO
 from itertools import pairwise
+from operator import attrgetter
 from pathlib import Path
 from textwrap import shorten
 from typing import IO, NamedTuple
@@ -123,7 +124,7 @@ def _stringify_plain_diff(db: Db, severity: Severity, changes: list[Change]) -> 
         )
     ]
 
-    for change in sorted(changes, key=that.field):
+    for change in sorted(changes, key=attrgetter('field', 'to_')):
         ticker = db[change.isin]
         name = ticker.name
         if ticker.is_floater and change.field == "coupon":
@@ -139,7 +140,7 @@ def _stringify_rich_diff(
     header = f"<i><b>--- {Severity.humanize(severity)} ---</b></i>"
     table = [(header,)]
 
-    for change in sorted(changes, key=that.field):
+    for change in sorted(changes, key=attrgetter('field', 'to_')):
         ticker = db[change.isin]
 
         company = shorten(ticker.company, width=15, break_long_words=False)
