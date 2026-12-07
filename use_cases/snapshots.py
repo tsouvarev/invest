@@ -35,6 +35,7 @@ class ReasonedSeverity(NamedTuple):
 
 
 class Severity(IntEnum):
+    CRITICAL = auto()
     HIGH = auto()
     MEDIUM = auto()
     LOW = auto()
@@ -75,8 +76,10 @@ class Severity(IntEnum):
     @classmethod
     def humanize(cls, v: Severity) -> str:
         match v:
+            case cls.CRITICAL:
+                return "Крит!"
             case cls.HIGH:
-                return "Важное!"
+                return "Важное"
             case cls.MEDIUM:
                 return "Текучка"
             case cls.LOW:
@@ -264,16 +267,20 @@ def _diff_for_field(
 
 
 def _get_severities_for_quote(former, latter) -> Iterator[ReasonedSeverity]:
-    if former < 70 or latter < 70:
+    if latter < 60:
+        yield ReasonedSeverity(Severity.CRITICAL, "<60")
+    elif former < 70 or latter < 70:
         yield ReasonedSeverity(Severity.HIGH, "<70")
     elif former < 80 or latter < 80:
         yield ReasonedSeverity(Severity.MEDIUM, "<80")
 
     delta = latter - former
     match abs(delta):
-        case v if v > 5:
+        case v if v > 10:
+            severity = Severity.CRITICAL
+        case v if v > 8:
             severity = Severity.HIGH
-        case v if v > 2:
+        case v if v > 5:
             severity = Severity.LOW
         case _:
             severity = Severity.IGNORE
