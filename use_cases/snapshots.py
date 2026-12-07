@@ -10,6 +10,7 @@ from textwrap import shorten
 from typing import IO, NamedTuple
 
 from funcy import compact, first, group_by, lfilter
+from ordered_enum import OrderedEnum
 from pydantic import BaseModel
 from whatever import that
 
@@ -34,7 +35,7 @@ class ReasonedSeverity(NamedTuple):
     reason: str | None
 
 
-class Severity(IntEnum):
+class Severity(OrderedEnum, IntEnum):
     CRITICAL = auto()
     HIGH = auto()
     MEDIUM = auto()
@@ -108,8 +109,12 @@ def stringify_diff(db: Db, *snapshots: Db, rich: bool = False) -> str:
         return "Nothing to report"
 
     with StringIO() as buffer:
+        # keeps most critical changes first
+        ordered_changes = sorted(all_changes, key=that.severity)
+        changes_by_severity = group_by(that.severity, ordered_changes)
+
         table = []
-        for severity, changes in group_by(that.severity, all_changes).items():
+        for severity, changes in changes_by_severity.items():
             if rich:
                 _stringify_rich_diff(buffer, db, severity, changes)
             else:
@@ -202,12 +207,11 @@ def diff_snapshots(*snapshots: Db) -> list[Change]:
         for isin, ticker in snapshot.items():
             isin_snapshots[isin].append(ticker)
 
-    diff = [
+    return [
         *_diff_for_isin(isin, isin_snaps)
         for isin, isin_snaps in isin_snapshots.items()
         if len(isin_snaps) > 1
     ]
-    return sorted(diff, key=that.severity)
 
 
 def _diff_for_isin(isin: str, isin_snapshots: list[Ticker]) -> list[Change]:
