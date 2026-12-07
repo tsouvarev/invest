@@ -132,13 +132,23 @@ def _stringify_plain_diff(db: Db, severity: Severity, changes: list[Change]) -> 
         )
     ]
 
-    for change in sorted(changes, key=attrgetter('field', 'to_')):
+    for change in sorted(changes, key=attrgetter("field", "to_")):
         ticker = db[change.isin]
+
         name = ticker.name
         if ticker.is_floater and change.field == "coupon":
             name += " (флоатер)"
 
-        table.append((name, change.field, change.from_, change.to_, change.reason))
+        if change.from_ < change.to_:
+            colored = better
+        elif change.from_ > change.to_:
+            colored = worse
+        else:
+            colored = same
+
+        table.append(
+            (name, change.field, change.from_, colored(change.to_), change.reason)
+        )
     return table
 
 
@@ -148,7 +158,7 @@ def _stringify_rich_diff(
     header = f"<i><b>--- {Severity.humanize(severity)} ---</b></i>"
     table = [(header,)]
 
-    for change in sorted(changes, key=attrgetter('field', 'to_')):
+    for change in sorted(changes, key=attrgetter("field", "to_")):
         ticker = db[change.isin]
 
         company = shorten(ticker.company, width=15, break_long_words=False)
@@ -250,14 +260,6 @@ def _diff_for_field(
             continue
 
         severities, reasons = zip(*sorted(valuable_severities))
-
-        if former < latter:
-            colored = better
-        elif former > latter:
-            colored = worse
-        else:
-            colored = same
-
         yield Change(
             severity=first(severities),
             reason=", ".join(compact(reasons)),
@@ -266,7 +268,7 @@ def _diff_for_field(
             from_ts=snap_former.ts.date(),
             from_=former,
             to_ts=snap_latter.ts.date(),
-            to_=colored(latter),
+            to_=latter,
         )
 
 
