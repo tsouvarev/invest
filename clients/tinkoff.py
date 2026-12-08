@@ -5,7 +5,7 @@ from typing import TypedDict
 from asyncstdlib import zip as azip
 from funcy import lsplit
 from httpx2 import AsyncClient
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
 
 from utils import (
     keys_dict,
@@ -45,6 +45,11 @@ class TinkoffInfo(BaseModel):
             company = company.removeprefix(prefix)
 
         return get_canonical_name(company)
+
+    @computed_field
+    @property
+    def name(self) -> str:
+        return f"{self.company} {self.series}"
 
 
 class ParsedName(TypedDict):

@@ -39,7 +39,7 @@ draw *args:
     {{ RUN_INVEST }} bonds draw {{ args }}
 
 dupes *args:
-    {{ RUN_INVEST }} duplicates find {{ args }}
+    {{ RUN_INVEST }} duplicates {{ args }}
 
 ratings *args:
     {{ RUN_INVEST }} bonds ratings {{ args }}
