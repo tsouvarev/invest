@@ -22,6 +22,7 @@ from .parsers import (
     localize_date,
     localize_digits,
     localize_percents,
+    parse_currency,
     parse_date,
     parse_human_date,
     str_percent_to_decimal,
@@ -30,6 +31,7 @@ from .parsers import (
 from .predicates import has_prefixes, not_in
 from .selectors import (
     select_list_from_response,
+    select_text_list_from_response,
     select_value_from_response,
     select_values_from_response,
 )

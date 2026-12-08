@@ -6,13 +6,20 @@ from enum import StrEnum, auto
 from asyncstdlib import zip as azip
 from funcy import curry, lsplit
 from httpx2 import AsyncClient
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    computed_field,
+    field_validator,
+)
 
 from clients.web import Request, get_batch
 from utils import (
     ReverseOrderedEnum,
     keys_dict,
+    parse_currency,
     parse_date,
+    select_text_list_from_response,
     select_values_from_response,
     str_percent_to_decimal,
 )
@@ -39,8 +46,10 @@ CONFIG = {
             "nominal": _table_path(column=1, row=13),
             "type": _table_path(column=2, row=1),
             "coupon": _table_path(column=2, row=3),
+            "coupon_rubles": _table_path(column=2, row=4),
             "frequency": _table_path(column=2, row=12),
             "sector": _table_path(column=5, row=3),
+            "paid_coupons": "tr.paid > td:nth-child(3)",
         },
     },
 }
@@ -220,13 +229,6 @@ class SmartlabInfo(BaseModel):
             return v
         return Sector.from_value(v)
 
-    @field_validator("frequency", mode="before")
-    @classmethod
-    def parse_frequency(cls, v):
-        if v in Frequency:
-            return v
-        return Frequency.from_value(v)
-
     @field_validator("type", mode="before")
     @classmethod
     def parse_type(cls, v):
@@ -234,12 +236,51 @@ class SmartlabInfo(BaseModel):
             return v
         return BondType.from_value(v)
 
-    @field_validator("coupon", "quote", "profitability", mode="before")
+    @field_validator("quote", "profitability", mode="before")
     @classmethod
     def parse_percents(cls, v):
         if isinstance(v, Decimal | None):
             return v
         return str_percent_to_decimal(v)
+
+
+class CouponInfo(BaseModel):
+    frequency: Frequency
+    nominal: Decimal
+    coupon_rubles: Decimal
+    paid_coupons: list[Decimal]
+
+    model_config = ConfigDict(extra="ignore")
+
+    @field_validator("frequency", mode="before")
+    @classmethod
+    def parse_frequency(cls, v):
+        return Frequency.from_value(v)
+
+    @field_validator("coupon_rubles", mode="before")
+    @classmethod
+    def parse_coupon_rubles(cls, v):
+        return parse_currency(v)
+
+    @field_validator("paid_coupons", mode="before")
+    @classmethod
+    def parse_coupons(cls, raw_coupons):
+        return [parse_currency(v) for v in raw_coupons]
+
+    @computed_field
+    @property
+    def coupon(self) -> Decimal:
+        return self._get_year_yield() / self.nominal * 100
+
+    def _get_year_yield(self) -> Decimal:
+        if self.coupon_rubles:
+            coupon = self.coupon_rubles
+        elif self.paid_coupons:
+            coupon = self.paid_coupons[-1]
+        else:
+            raise ValueError
+
+        return coupon * self.frequency.get_paids_per_year()
 
 
 async def get_smartlab_info(
@@ -273,13 +314,15 @@ def _parse_page(response):
     values = dict(
         zip(selectors, select_values_from_response(response, *selectors.values()))
     )
+    values["paid_coupons"] = select_text_list_from_response(
+        response, selectors["paid_coupons"]
+    )
 
     if values["offer_type"].startswith("Call") and values["offer_date"]:
         values["maturity_date"] = values["offer_date"]
 
-    values["coupon"] = values["coupon"] or values["profitability"]
-
-    return values
+    coupon_fields = ["frequency", "nominal", "coupon"]
+    return values | CouponInfo(**values).model_dump(include=coupon_fields)
 
 
 @curry

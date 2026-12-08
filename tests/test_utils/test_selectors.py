@@ -1,6 +1,7 @@
 from utils.selectors import (
     get_text_from_node,
     select_list_from_response,
+    select_text_list_from_response,
     select_value_from_response,
     select_values_from_response,
 )
@@ -36,6 +37,10 @@ class TestSelectors:
 
         res = select_list_from_response(response, "tr > td")
         assert self._get_text(res) == ["1", "2", "3"]
+
+    def test_select_text_list_from_response(self, mocker):
+        response = self._get_response(mocker, self.HTML)
+        assert select_text_list_from_response(response, "tr > td") == ["1", "2", "3"]
 
     def _get_response(self, mocker, text):
         return mocker.Mock(text=text)

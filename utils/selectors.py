@@ -1,4 +1,4 @@
-from funcy import first
+from funcy import first, lmap
 from httpx2 import Response
 from lxml import etree
 
@@ -18,6 +18,11 @@ def select_values_from_response(
     tree = etree.fromstring(response.text, parser)
     list_of_nodes = map(tree.cssselect, css_selectors)
     return [get_text_from_node(first(nodes)) for nodes in list_of_nodes]
+
+
+def select_text_list_from_response(response: Response, css_selector: str) -> list[str]:
+    nodes = select_list_from_response(response, css_selector)
+    return lmap(get_text_from_node, nodes)
 
 
 def select_list_from_response(
