@@ -6,7 +6,7 @@ from typing import IO, Any
 
 from funcy import autocurry
 from humanize import naturaldelta
-from pydantic import BaseModel, FieldSerializationInfo, TypeAdapter
+from pydantic import BaseModel, FieldSerializationInfo
 from rich.box import MARKDOWN, SIMPLE
 from rich.console import Console
 from rich.table import Table
@@ -36,8 +36,8 @@ def print_obj(obj: BaseModel) -> None:
     print_table(obj.model_dump().items(), fields=["Поле", "Значение"])
 
 
-def print_model_list[T](
-    data: list[T],
+def print_model_list(
+    data: list[BaseModel],
     *,
     fields: list[str] | None = None,
     context: dict | None = None,
@@ -46,8 +46,8 @@ def print_model_list[T](
     print(stringify_model_list(data, fields=fields, context=context, rich=rich))
 
 
-def stringify_model_list[T](
-    data: list[T],
+def stringify_model_list(
+    data: list[BaseModel],
     *,
     title: str = "",
     fields: list[str] | None = None,
@@ -63,8 +63,8 @@ def stringify_model_list[T](
         headers = fields
         dumped = dump_with_order(data, fields=fields, context=context)
     else:
-        headers = get_model_fields(T)
-        dumped = TypeAdapter(list[T]).dump_python(data, context=context)
+        headers = get_model_fields(data[0])
+        dumped = [obj.model_dump(context=context).values() for obj in data]
 
     with StringIO() as buffer:
         print_table(dumped, fields=headers, title=title, rich=rich, buffer=buffer)
@@ -72,7 +72,7 @@ def stringify_model_list[T](
 
 
 def print_table(
-    data: list,
+    data: list[list],
     *,
     fields: list[str] = [],
     title: str = "",
