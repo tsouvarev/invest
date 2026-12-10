@@ -47,34 +47,6 @@ class Severity(OrderedEnum, IntEnum):
         return self != self.IGNORE
 
     @classmethod
-    def for_field(
-        cls, field: str, former: Value, latter: Value
-    ) -> Iterator[tuple[Severity, str | None]]:
-        if former is None or latter is None:
-            yield ReasonedSeverity(cls.IGNORE, None)
-            return
-
-        match field:
-            case "grade" | "prediction" | "sector" | "frequency":
-                yield ReasonedSeverity(cls.HIGH, None)
-            case "coupon" | "corrected_coupon":
-                yield ReasonedSeverity(cls.MEDIUM, format_with_sign(latter - former))
-            case "maturity_date":
-                yield ReasonedSeverity(
-                    cls.LOW, format_timedelta_with_sign(latter - former)
-                )
-            case "quote" | "nominal":
-                yield ReasonedSeverity(cls.LOW, format_with_sign(latter - former))
-            case "profitability":
-                yield ReasonedSeverity(cls.IGNORE, format_with_sign(latter - former))
-            case "prediction_date":
-                yield ReasonedSeverity(
-                    cls.IGNORE, format_timedelta_with_sign(latter - former)
-                )
-            case _:
-                raise ValueError(field)
-
-    @classmethod
     def humanize(cls, v: Severity) -> str:
         match v:
             case cls.CRITICAL:
@@ -242,18 +214,36 @@ def _diff_for_field(
     for snap_former, snap_latter in pairwise(isin_snapshots):
         former, latter = getattr(snap_former, field), getattr(snap_latter, field)
 
-        if field == "quote":
-            reasoned_severities = _get_severities_for_quote(former, latter)
-        elif former == latter:
+        has_nulls = former is None or latter is None
+        is_equal = former == latter
+        if has_nulls or (is_equal and field != "quote"):
             continue
-        elif field == "nominal":
-            reasoned_severities = _get_severities_for_nominal(former, latter)
-        elif field == "coupon":
-            reasoned_severities = _get_severities_for_coupon(
-                former, latter, snap_former.is_floater
-            )
-        else:
-            reasoned_severities = Severity.for_field(field, former, latter)
+
+        match field:
+            case "grade" | "prediction" | "sector" | "frequency":
+                reasoned_severities = _get_default_severities(Severity.HIGH)
+            case "coupon" | "corrected_coupon":
+                reasoned_severities = _get_severities_for_coupon(
+                    former, latter, snap_former.is_floater
+                )
+            case "maturity_date":
+                reasoned_severities = _get_default_severities(
+                    Severity.LOW, format_timedelta_with_sign(latter - former)
+                )
+            case "quote":
+                reasoned_severities = _get_severities_for_quote(former, latter)
+            case "nominal":
+                reasoned_severities = _get_severities_for_nominal(former, latter)
+            case "profitability":
+                reasoned_severities = _get_default_severities(
+                    Severity.IGNORE, format_with_sign(latter - former)
+                )
+            case "prediction_date":
+                reasoned_severities = _get_default_severities(
+                    Severity.IGNORE, format_timedelta_with_sign(latter - former)
+                )
+            case _:
+                raise ValueError(field)
 
         valuable_severities = lfilter(that.severity.is_valuable, reasoned_severities)
         if not valuable_severities:
@@ -270,6 +260,12 @@ def _diff_for_field(
             to_ts=snap_latter.ts.date(),
             to_=latter,
         )
+
+
+def _get_default_severities(
+    severity: Severity, reason: str | None = None
+) -> Iterator[ReasonedSeverity]:
+    yield ReasonedSeverity(severity, reason)
 
 
 def _get_severities_for_quote(former, latter) -> Iterator[ReasonedSeverity]:
