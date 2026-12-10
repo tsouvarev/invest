@@ -220,7 +220,9 @@ def _diff_for_field(
             continue
 
         match field:
-            case "grade" | "prediction" | "sector" | "frequency":
+            case "grade" | "prediction":
+                reasoned_severities = _get_severities_for_ordered_enums(former, latter)
+            case "sector" | "frequency":
                 reasoned_severities = _get_default_severities(Severity.HIGH)
             case "coupon" | "corrected_coupon":
                 reasoned_severities = _get_severities_for_coupon(
@@ -313,3 +315,9 @@ def _get_severities_for_coupon(
 def _get_severities_for_nominal(former, latter) -> Iterator[ReasonedSeverity]:
     delta = (latter - former) / former * 100
     yield ReasonedSeverity(Severity.LOW, f"{format_with_sign(delta, precision=0)}%")
+
+
+def _get_severities_for_ordered_enums(former, latter) -> Iterator[ReasonedSeverity]:
+    severity = Severity.CRITICAL if latter < former else Severity.HIGH
+    delta = former.index() - latter.index()
+    yield ReasonedSeverity(severity, format_with_sign(delta, precision=0))
